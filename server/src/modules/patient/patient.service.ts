@@ -136,7 +136,37 @@ export class PatientService {
 
   async update(id: string, updatePatientDto: UpdatePatientDto): Promise<Patient> {
     const patient = await this.findOne(id);
-    Object.assign(patient, updatePatientDto);
+
+    // Destructure fields that need special handling so they don't get blindly
+    // assigned to the entity (they are DTO-only fields with no matching @Column)
+    const { sessionSettings, preferredSettings, therapistPhoneUniqueId, ...scalarFields } = updatePatientDto;
+
+    // Assign plain scalar columns: name, tags, notes, status
+    Object.assign(patient, scalarFields);
+
+    // Resolve therapistPhoneUniqueId → database UUID, same pattern as create()
+    if (therapistPhoneUniqueId) {
+      let therapistPhone = await this.therapistPhoneRepository.findOne({
+        where: { phoneNumber: therapistPhoneUniqueId },
+      });
+      if (!therapistPhone) {
+        therapistPhone = this.therapistPhoneRepository.create({
+          phoneNumber: therapistPhoneUniqueId,
+          displayName: therapistPhoneUniqueId,
+        });
+        therapistPhone = await this.therapistPhoneRepository.save(therapistPhone);
+      }
+      patient.therapistPhoneId = therapistPhone.id;
+    }
+
+    // Both `sessionSettings` (create-endpoint field name) and `preferredSettings`
+    // (update-endpoint field name) map to the same `preferred_settings` column.
+    // sessionSettings takes precedence if both are supplied.
+    const incomingSettings = sessionSettings ?? preferredSettings;
+    if (incomingSettings !== undefined) {
+      patient.preferredSettings = incomingSettings;
+    }
+
     return this.patientRepository.save(patient);
   }
 
