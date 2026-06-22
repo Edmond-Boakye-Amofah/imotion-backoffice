@@ -18,12 +18,14 @@ export class SessionActivityLogService {
     eventType: SessionActivityEventType,
     description: string,
     metadata?: Record<string, any>,
+    message?: string,
   ): Promise<SessionActivityLog> {
     const log = this.sessionActivityLogRepository.create({
       sessionId,
       eventType,
       description,
       metadata,
+      message: message ?? null,
       timestamp: new Date(),
     });
 

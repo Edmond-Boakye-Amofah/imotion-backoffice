@@ -190,4 +190,12 @@ Available Setting Paths (provided by mobile team):
   @IsObject()
   @IsOptional()
   metadata?: Record<string, any>;
+
+  @ApiPropertyOptional({
+    description: 'Device acknowledgement string',
+    example: 'ACK:SETTINGS:OK',
+  })
+  @IsString()
+  @IsOptional()
+  message?: string;
 }

@@ -341,6 +341,7 @@ export class SessionService {
         finalSettings,
         sessionId: id,
       },
+      completeDto.message,
     );
 
     return updatedSession;
@@ -370,12 +371,13 @@ export class SessionService {
         finalSettings,
         sessionId: id,
       },
+      interruptDto.message,
     );
 
     return updatedSession;
   }
 
-  async pause(id: string): Promise<Session> {
+  async pause(id: string, message?: string): Promise<Session> {
     const session = await this.findOne(id);
 
     session.status = SessionStatus.PAUSED;
@@ -387,12 +389,13 @@ export class SessionService {
       SessionActivityEventType.SESSION_PAUSED,
       `Therapy session paused`,
       { sessionId: id },
+      message,
     );
 
     return updatedSession;
   }
 
-  async resume(id: string): Promise<Session> {
+  async resume(id: string, message?: string): Promise<Session> {
     const session = await this.findOne(id);
 
     session.status = SessionStatus.IN_PROGRESS;
@@ -404,12 +407,13 @@ export class SessionService {
       SessionActivityEventType.SESSION_RESUMED,
       `Therapy session resumed`,
       { sessionId: id },
+      message,
     );
 
     return updatedSession;
   }
 
-  async restart(id: string): Promise<Session> {
+  async restart(id: string, message?: string): Promise<Session> {
     const session = await this.findOne(id);
 
     // Session stays IN_PROGRESS, no status change needed
@@ -421,6 +425,7 @@ export class SessionService {
       SessionActivityEventType.SESSION_RESTARTED,
       `Session timer restarted`,
       { sessionId: id },
+      message,
     );
 
     return session;
@@ -678,6 +683,7 @@ export class SessionService {
       dto.eventType,
       description || 'Activity logged',
       metadata,
+      dto.message,
     );
   }
 }

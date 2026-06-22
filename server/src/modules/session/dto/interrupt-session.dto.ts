@@ -18,4 +18,12 @@ export class InterruptSessionDto {
   @IsString()
   @IsOptional()
   reason?: string;
+
+  @ApiPropertyOptional({
+    description: 'Device acknowledgement string',
+    example: 'ACK:INTERRUPT:OK',
+  })
+  @IsString()
+  @IsOptional()
+  message?: string;
 }

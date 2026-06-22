@@ -46,6 +46,9 @@ export class SessionActivityLog {
   @Column({ type: 'jsonb', nullable: true })
   metadata: Record<string, any>;
 
+  @Column({ type: 'varchar', nullable: true })
+  message: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

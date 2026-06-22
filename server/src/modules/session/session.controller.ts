@@ -22,6 +22,7 @@ import { CreateSessionDto } from './dto/create-session.dto';
 import { CompleteSessionDto } from './dto/complete-session.dto';
 import { InterruptSessionDto } from './dto/interrupt-session.dto';
 import { CreateActivityLogDto } from './dto/create-activity-log.dto';
+import { SessionMessageDto } from './dto/session-message.dto';
 import { QuerySessionsDto } from './dto/query-sessions.dto';
 import { PaginatedSessionsResponseDto } from './dto/paginated-sessions.response.dto';
 
@@ -86,28 +87,40 @@ export class SessionController {
   @Post(':id/pause')
   @ApiOperation({ summary: 'Pause a session' })
   @ApiParam({ name: 'id', description: 'Session UUID' })
+  @ApiBody({ type: SessionMessageDto, required: false })
   @ApiResponse({ status: 200, description: 'Session paused successfully' })
   @ApiResponse({ status: 404, description: 'Session not found' })
-  pause(@Param('id', ParseUUIDPipe) id: string) {
-    return this.sessionService.pause(id);
+  pause(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SessionMessageDto,
+  ) {
+    return this.sessionService.pause(id, body?.message);
   }
 
   @Post(':id/resume')
   @ApiOperation({ summary: 'Resume a paused session' })
   @ApiParam({ name: 'id', description: 'Session UUID' })
+  @ApiBody({ type: SessionMessageDto, required: false })
   @ApiResponse({ status: 200, description: 'Session resumed successfully' })
   @ApiResponse({ status: 404, description: 'Session not found' })
-  resume(@Param('id', ParseUUIDPipe) id: string) {
-    return this.sessionService.resume(id);
+  resume(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SessionMessageDto,
+  ) {
+    return this.sessionService.resume(id, body?.message);
   }
 
   @Post(':id/restart')
   @ApiOperation({ summary: 'Restart a session timer' })
   @ApiParam({ name: 'id', description: 'Session UUID' })
+  @ApiBody({ type: SessionMessageDto, required: false })
   @ApiResponse({ status: 200, description: 'Session timer restarted successfully' })
   @ApiResponse({ status: 404, description: 'Session not found' })
-  restart(@Param('id', ParseUUIDPipe) id: string) {
-    return this.sessionService.restart(id);
+  restart(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SessionMessageDto,
+  ) {
+    return this.sessionService.restart(id, body?.message);
   }
 
   @Post(':id/activity-logs')
