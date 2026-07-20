@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Not, Repository } from 'typeorm';
 import { Patient } from './entities/patient.entity';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
@@ -16,11 +16,29 @@ export class PatientService {
   ) {}
 
   async create(createPatientDto: CreatePatientDto): Promise<Patient> {
-    const existing = await this.patientRepository.findOne({
-      where: { name: createPatientDto.name },
-    });
-    if (existing) {
-      throw new ConflictException(`A configuration with the name "${createPatientDto.name}" already exists`);
+    // Name uniqueness is scoped per therapist phone — two different phones may each
+    // have a configuration called "Relax" without conflicting with each other.
+    if (createPatientDto.therapistPhoneUniqueId) {
+      const therapistPhone = await this.therapistPhoneRepository.findOne({
+        where: { phoneNumber: createPatientDto.therapistPhoneUniqueId },
+      });
+      if (therapistPhone) {
+        const existing = await this.patientRepository.findOne({
+          where: { name: createPatientDto.name, therapistPhoneId: therapistPhone.id },
+        });
+        if (existing) {
+          throw new ConflictException(`A configuration with the name "${createPatientDto.name}" already exists`);
+        }
+      }
+      // Phone not registered yet → no configs for it can exist → no conflict
+    } else {
+      // No phone supplied — check among unassigned configurations only
+      const existing = await this.patientRepository.findOne({
+        where: { name: createPatientDto.name, therapistPhoneId: IsNull() },
+      });
+      if (existing) {
+        throw new ConflictException(`A configuration with the name "${createPatientDto.name}" already exists`);
+      }
     }
 
     // Generate unique patient code
@@ -136,6 +154,21 @@ export class PatientService {
 
   async update(id: string, updatePatientDto: UpdatePatientDto): Promise<Patient> {
     const patient = await this.findOne(id);
+
+    // If the name is changing, ensure it remains unique within the same therapist phone scope
+    if (updatePatientDto.name && updatePatientDto.name !== patient.name) {
+      const phoneId = patient.therapistPhoneId;
+      const duplicate = phoneId
+        ? await this.patientRepository.findOne({
+            where: { name: updatePatientDto.name, therapistPhoneId: phoneId, id: Not(id) },
+          })
+        : await this.patientRepository.findOne({
+            where: { name: updatePatientDto.name, therapistPhoneId: IsNull(), id: Not(id) },
+          });
+      if (duplicate) {
+        throw new ConflictException(`A configuration with the name "${updatePatientDto.name}" already exists`);
+      }
+    }
 
     // Destructure fields that need special handling so they don't get blindly
     // assigned to the entity (they are DTO-only fields with no matching @Column)
