@@ -1,5 +1,5 @@
-import { IsNumber, IsPositive } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsNumber, IsPositive, IsString, IsOptional } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CompleteSessionDto {
   @ApiProperty({
@@ -10,4 +10,12 @@ export class CompleteSessionDto {
   @IsNumber()
   @IsPositive()
   duration: number;
+
+  @ApiPropertyOptional({
+    description: 'Device acknowledgement string',
+    example: 'ACK:COMPLETE:OK',
+  })
+  @IsString()
+  @IsOptional()
+  message?: string;
 }
